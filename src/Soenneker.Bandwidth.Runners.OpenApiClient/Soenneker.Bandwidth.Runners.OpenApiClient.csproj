@@ -30,7 +30,7 @@
         <PackageReference Include="Soenneker.OpenApi.Fixer" Version="11.0.482" />
         <PackageReference Include="Soenneker.OpenApi.Merger" Version="11.0.327" />
         <PackageReference Include="Soenneker.Playwright.Installation" Version="4.0.249" />
-        <PackageReference Include="Soenneker.Playwrights.Extensions.Stealth" Version="11.0.231" />
+        <PackageReference Include="Soenneker.Playwrights.Extensions.Stealth" Version="11.0.232" />
         <PackageReference Include="Soenneker.Utils.File.Download" Version="11.0.1916" />
     </ItemGroup>
 </Project>
