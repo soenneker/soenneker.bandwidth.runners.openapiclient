@@ -26,11 +26,11 @@
         <PackageReference Include="Soenneker.Extensions.LoggerConfiguration" Version="11.0.1512" />
         <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
         <PackageReference Include="Soenneker.Kiota.Util" Version="11.0.231" />
-        <PackageReference Include="Soenneker.Managers.Runners" Version="11.0.2837" />
+        <PackageReference Include="Soenneker.Managers.Runners" Version="11.0.2840" />
         <PackageReference Include="Soenneker.OpenApi.Fixer" Version="11.0.482" />
-        <PackageReference Include="Soenneker.OpenApi.Merger" Version="11.0.330" />
+        <PackageReference Include="Soenneker.OpenApi.Merger" Version="11.0.332" />
         <PackageReference Include="Soenneker.Playwright.Installation" Version="4.0.249" />
-        <PackageReference Include="Soenneker.Playwrights.Extensions.Stealth" Version="11.0.234" />
+        <PackageReference Include="Soenneker.Playwrights.Extensions.Stealth" Version="11.0.235" />
         <PackageReference Include="Soenneker.Utils.File.Download" Version="11.0.1924" />
     </ItemGroup>
 </Project>
