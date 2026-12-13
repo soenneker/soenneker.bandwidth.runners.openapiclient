@@ -117,7 +117,8 @@ public sealed class BandwidthOpenApiCrawler : IBandwidthOpenApiCrawler
                 IReadOnlyList<string> hrefs = await GetAnchorHrefs(page, currentUrl, cancellationToken).ConfigureAwait(false);
                 int discoveredChildPagesForCurrentPage = 0;
 
-                _logger.LogDebug("Found {HrefCount} anchor hrefs on {PageUrl}", hrefs.Count, currentUrl);
+                if (_logger.IsEnabled(LogLevel.Debug))
+                    _logger.LogDebug("Found {HrefCount} anchor hrefs on {PageUrl}", hrefs.Count, currentUrl);
 
                 foreach (string href in hrefs)
                 {
@@ -399,7 +400,8 @@ public sealed class BandwidthOpenApiCrawler : IBandwidthOpenApiCrawler
 
         if (fallbackHrefs.Count > 0)
         {
-            _logger.LogDebug("Recovered {HrefCount} anchor hrefs from raw HTML for {PageUrl}", fallbackHrefs.Count, currentUrl);
+            if (_logger.IsEnabled(LogLevel.Debug))
+                _logger.LogDebug("Recovered {HrefCount} anchor hrefs from raw HTML for {PageUrl}", fallbackHrefs.Count, currentUrl);
         }
 
         return fallbackHrefs;
