@@ -160,7 +160,7 @@ public sealed class BandwidthOpenApiCrawler : IBandwidthOpenApiCrawler
                             _logger.LogInformation("Queued child API page from explicit root tile selector: {Url}", normalized);
                     }
 
-                    if (discoveredChildPagesForCurrentPage == 0)
+                    if (discoveredChildPagesForCurrentPage == 0 && _logger.IsEnabled(LogLevel.Warning))
                     {
                         string[] rawApiCandidates = hrefs.Where(static href => href.Contains("/apis/", StringComparison.OrdinalIgnoreCase))
                                                          .Take(10)
@@ -264,16 +264,16 @@ public sealed class BandwidthOpenApiCrawler : IBandwidthOpenApiCrawler
         if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri))
             return false;
 
-        string path = uri.AbsolutePath.Trim('/');
+        ReadOnlySpan<char> path = uri.AbsolutePath.AsSpan().Trim('/');
 
         if (!path.StartsWith("apis/", StringComparison.OrdinalIgnoreCase))
             return false;
 
-        string[] segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        Span<Range> segments = stackalloc Range[3];
 
         // /apis/numbers-apis/ => 2 segments after trimming => category/index page
         // /apis/numbers-apis/line-features/ => 3 segments => likely leaf doc page
-        return segments.Length >= 3;
+        return path.Split(segments, '/', StringSplitOptions.RemoveEmptyEntries) == 3;
     }
 
     private static async Task<string?> TryExtractDownloadSpecLink(IPage page)
