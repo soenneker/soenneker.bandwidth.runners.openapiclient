@@ -86,7 +86,6 @@ public sealed class BandwidthOpenApiCrawler : IBandwidthOpenApiCrawler
 
     private async Task<HashSet<string>> CrawlAsync(IBrowserContext context, CancellationToken cancellationToken)
     {
-        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var queued = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var discoveredSpecs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var queue = new Queue<string>();
@@ -104,9 +103,6 @@ public sealed class BandwidthOpenApiCrawler : IBandwidthOpenApiCrawler
                 cancellationToken.ThrowIfCancellationRequested();
 
                 string currentUrl = queue.Dequeue();
-
-                if (!visited.Add(currentUrl))
-                    continue;
 
                 if (_logger.IsEnabled(LogLevel.Information))
                     _logger.LogInformation("Visiting {Url}", currentUrl);
@@ -442,22 +438,25 @@ public sealed class BandwidthOpenApiCrawler : IBandwidthOpenApiCrawler
             return Array.Empty<string>();
         }
 
-        MatchCollection matches = _hrefRegex.Matches(html);
+        return ExtractHrefs(html);
+    }
 
-        if (matches.Count == 0)
-            return Array.Empty<string>();
-
-        var results = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (Match match in matches)
+    private static IReadOnlyList<string> ExtractHrefs(string html)
+    {
+        HashSet<string>? results = null;
+        foreach (ValueMatch match in _hrefRegex.EnumerateMatches(html))
         {
-            string href = match.Groups["href"].Value;
+            ReadOnlySpan<char> attribute = html.AsSpan(match.Index, match.Length);
+            int start = attribute.IndexOfAny('"', '\'') + 1;
+            ReadOnlySpan<char> href = attribute[start..^1];
+            if (href.IsWhiteSpace())
+                continue;
 
-            if (!string.IsNullOrWhiteSpace(href))
-                results.Add(href);
+            results ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            results.GetAlternateLookup<ReadOnlySpan<char>>().Add(href);
         }
 
-        return results.Count == 0 ? Array.Empty<string>() : results.ToList();
+        return results is null ? Array.Empty<string>() : results.ToList();
     }
 
     private static string? NormalizeUrl(string? href)

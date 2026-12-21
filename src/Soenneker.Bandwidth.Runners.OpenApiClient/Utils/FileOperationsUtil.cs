@@ -29,6 +29,11 @@ namespace Soenneker.Bandwidth.Runners.OpenApiClient.Utils;
 ///<inheritdoc cref="IFileOperationsUtil"/>
 public sealed class FileOperationsUtil : IFileOperationsUtil
 {
+    private static readonly Action<ILogger, string, Exception?> _fileDeleted =
+        LoggerMessage.Define<string>(LogLevel.Information, default, "Deleted file: {FilePath}");
+    private static readonly Action<ILogger, string, Exception?> _directoryDeleted =
+        LoggerMessage.Define<string>(LogLevel.Information, default, "Deleted empty directory: {DirectoryPath}");
+
     private readonly ILogger<FileOperationsUtil> _logger;
     private readonly IConfiguration _configuration;
     private readonly IGitUtil _gitUtil;
@@ -134,14 +139,24 @@ public sealed class FileOperationsUtil : IFileOperationsUtil
         await DeleteAllExceptCsproj(srcDirectory, cancellationToken);
 
         await _kiotaUtil.Generate(fixedFilePath, "BandwidthOpenApiClient", Constants.Library, gitDirectory, cancellationToken).NoSync();
-        await _openApiFixer.SanitizeGeneratedEnumMembers(Path.Combine(gitDirectory, "src", Constants.Library), cancellationToken).NoSync();
+        await _openApiFixer.SanitizeGeneratedEnumMembers(srcDirectory, cancellationToken).NoSync();
 
         await BuildAndPush(gitDirectory, cancellationToken).NoSync();
     }
 
     private async ValueTask RepairPortInSubscriberSchema(string path, CancellationToken cancellationToken)
     {
-        JsonNode? document = JsonNode.Parse(await _fileUtil.Read(path, cancellationToken: cancellationToken));
+        JsonNode? document;
+        await using (FileStream stream = _fileUtil.OpenRead(path, log: false))
+        {
+            int first = stream.ReadByte();
+            stream.Position = 0;
+            // Preserve BOM-aware decoding for UTF-16 and UTF-32 downloads.
+            document = first is 0xff or 0xfe or 0
+                ? JsonNode.Parse(await _fileUtil.Read(path, cancellationToken: cancellationToken))
+                : await JsonNode.ParseAsync(stream, cancellationToken: cancellationToken);
+        }
+
         if (document?["components"]?["schemas"]?["subscriber"] is not JsonObject subscriber ||
             subscriber["properties"] is not JsonObject properties ||
             properties["type"] is not JsonValue value || !value.TryGetValue(out string? type) || type != "object" ||
@@ -244,8 +259,7 @@ public sealed class FileOperationsUtil : IFileOperationsUtil
                     try
                     {
                         await _fileUtil.Delete(file, ignoreMissing: true, log: false, cancellationToken);
-                        if (_logger.IsEnabled(LogLevel.Information))
-                            _logger.LogInformation("Deleted file: {FilePath}", file);
+                        _fileDeleted(_logger, file, null);
                     }
                     catch (Exception ex)
                     {
@@ -266,8 +280,7 @@ public sealed class FileOperationsUtil : IFileOperationsUtil
                     if (!System.IO.Directory.EnumerateFileSystemEntries(dir).Any())
                     {
                         await _directoryUtil.Delete(dir, cancellationToken);
-                        if (_logger.IsEnabled(LogLevel.Information))
-                            _logger.LogInformation("Deleted empty directory: {DirectoryPath}", dir);
+                        _directoryDeleted(_logger, dir, null);
                     }
                 }
                 catch (Exception ex)
